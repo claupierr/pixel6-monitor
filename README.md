@@ -1,55 +1,56 @@
 # pixel6-monitor
 
-Tools for monitoring a Google Pixel 6 (or any Android phone). The first tool analyses storage usage and diagnoses
-what is filling it up.
+Outils de surveillance d'un Google Pixel 6 (ou de tout téléphone Android). Le premier analyse l'occupation du
+stockage et diagnostique ce qui le remplit.
 
-For the short version, see [CHEATSHEET.md](CHEATSHEET.md).
+Pour la version courte, voir [AIDE-MEMOIRE.md](AIDE-MEMOIRE.md).
 
-## `stockage_android.py`: storage analysis and diagnosis
+## `stockage_android.py` : analyse et diagnostic du stockage
 
-A single Python script, standard library only (Python 3.9+). It is **read-only**: it never deletes or changes
-anything on the phone. It measures, then suggests what to clean up. Its messages and reports are in French.
+Un seul script Python, sans autre dépendance que la bibliothèque standard (Python 3.9+). Il est **en lecture
+seule** : il ne supprime ni ne modifie rien sur le téléphone. Il mesure, puis propose quoi nettoyer.
 
-### What it examines
+### Ce qu'il examine
 
-| Source | What it gives |
+| Source | Ce qu'elle donne |
 |---|---|
-| `df` | free space on `/data` (internal storage), shared storage and `/system` |
-| `dumpsys diskstats` (over adb only) | Android's own breakdown (photos, videos, audio, downloads, apps, system, other), plus code, data and cache size of every app |
-| full inventory of `/storage/emulated/0` | heaviest folders and files, breakdown by file type, old downloads, leftover APKs, trash folders, gallery thumbnails, WhatsApp and Telegram media, game data (OBB), duplicates (same size, then same MD5) |
+| `df` | place libre sur `/data` (stockage interne), sur le stockage partagé et sur `/system` |
+| `dumpsys diskstats` (par adb seulement) | la répartition selon Android (photos, vidéos, audio, téléchargements, applications, système, autres), ainsi que la taille du code, des données et du cache de chaque application |
+| inventaire complet de `/storage/emulated/0` | dossiers et fichiers les plus lourds, répartition par type de fichier, vieux téléchargements, APK oubliés, corbeilles, miniatures de la galerie, médias WhatsApp et Telegram, données de jeux (OBB), doublons (même taille, puis même MD5) |
 
-### The diagnosis
+### Le diagnostic
 
-Each finding is ranked **critique** (critical), **attention** (warning) or **info**. Each one comes with an action
-and, where it applies, the space it would free. Main thresholds:
+Chaque constat est classé **critique**, **attention** ou **info**. Chacun est accompagné d'une action conseillée
+et, le cas échéant, de la place qu'elle libérerait. Principaux seuils :
 
-| Finding | Level |
+| Constat | Niveau |
 |---|---|
-| internal storage under 10 % free or under 2 GB free | critical |
-| internal storage under 20 % free | warning |
-| app caches over 1 GB in total, or one app over 500 MB | warning |
-| WhatsApp, Telegram, social media or OBB data over 1 GB | warning |
-| gallery thumbnails or trash folders over 200 MB | warning |
-| downloads older than 180 days over 200 MB | warning |
-| APK files over 100 MB, duplicates over 100 MB wasted | warning |
-| one app keeping over 4 GB of data, a single file over 2 GB | info |
+| stockage interne libre à moins de 10 %, ou moins de 2 Go libres | critique |
+| stockage interne libre à moins de 20 % | attention |
+| caches d'applications de plus de 1 Go au total, ou de plus de 500 Mo pour une seule application | attention |
+| médias WhatsApp, Telegram, réseaux sociaux ou données OBB de plus de 1 Go | attention |
+| miniatures de la galerie ou corbeilles de plus de 200 Mo | attention |
+| téléchargements de plus de 180 jours totalisant plus de 200 Mo | attention |
+| fichiers APK de plus de 100 Mo, doublons gaspillant plus de 100 Mo | attention |
+| une application gardant plus de 4 Go de données, un fichier unique de plus de 2 Go | info |
 
-### Running it from a computer (most complete report)
+### Depuis un ordinateur (rapport le plus complet)
 
-1. On the phone, enable developer options: *Settings › About phone › tap "Build number" 7 times*. Then turn on
-   *Settings › System › Developer options › USB debugging*.
-2. On the computer, install the Android SDK Platform Tools (`adb`). Plug in the phone and accept the computer's
-   fingerprint on the phone.
-3. Run:
+1. Sur le téléphone, activer les options pour les développeurs : *Paramètres › À propos du téléphone › appuyer
+   7 fois sur « Numéro de build »*. Puis activer *Paramètres › Système › Options pour les développeurs ›
+   Débogage USB*.
+2. Sur l'ordinateur, installer les Android SDK Platform Tools (`adb`). Brancher le téléphone et accepter
+   l'empreinte de l'ordinateur sur le téléphone.
+3. Lancer :
 
 ```
 python3 stockage_android.py --html rapport.html --json rapport.json
 ```
 
-The text report is printed in the terminal; `rapport.html` is a self-contained page, `rapport.json` holds the
-collected data and the analysis.
+Le rapport texte s'affiche dans le terminal ; `rapport.html` est une page autonome, `rapport.json` contient les
+données collectées et l'analyse.
 
-### Running it on the phone, in Termux
+### Sur le téléphone, dans Termux
 
 ```
 pkg install python
@@ -57,38 +58,38 @@ termux-setup-storage
 python stockage_android.py --local --html ~/storage/shared/Download/rapport.html
 ```
 
-Android does not let Termux read `dumpsys diskstats`, so per-app sizes are missing in this mode.
+Android ne permet pas à Termux de lire `dumpsys diskstats` : la taille de chaque application manque dans ce mode.
 
 ### Options
 
-| Option | Effect |
+| Option | Effet |
 |---|---|
-| `--local` | run on the phone itself (Termux) instead of through adb |
-| `-s SERIAL` | adb serial number, when several devices are plugged in |
-| `--racine PATH` | shared storage to inventory (default `/storage/emulated/0`) |
-| `--nb N` | length of the rankings (default 15) |
-| `--age DAYS` | age of an "old" download (default 180) |
-| `--sans-doublons` | skip the duplicate search (faster) |
-| `--doublons-min MB` | smallest file checked for duplicates (default 1 MB) |
-| `--html FILE` / `--json FILE` | also write an HTML report / JSON data |
-| `-q` | no progress messages |
+| `--local` | exécuter sur le téléphone lui-même (Termux) au lieu de passer par adb |
+| `-s SERIE` | numéro de série adb, si plusieurs appareils sont branchés |
+| `--racine CHEMIN` | stockage partagé à inventorier (par défaut `/storage/emulated/0`) |
+| `--nb N` | longueur des classements (15 par défaut) |
+| `--age JOURS` | âge d'un « vieux » téléchargement (180 par défaut) |
+| `--sans-doublons` | ne pas chercher les doublons (plus rapide) |
+| `--doublons-min MO` | taille minimale d'un fichier pour la recherche de doublons (1 Mo par défaut) |
+| `--html FICHIER` / `--json FICHIER` | écrire aussi un rapport HTML / les données en JSON |
+| `-q` | pas de messages de progression |
 
-### Limits
+### Limites
 
-- Since Android 11, `Android/data` cannot be read from shared storage. That data is counted in each app's size
-  instead (computer mode).
-- Android recomputes the per-app sizes about once a day, while the phone is charging and idle. On a freshly
-  reset phone they may be missing.
-- Scanning shared storage and hashing duplicates can take a few minutes on a full phone. `--sans-doublons` speeds
-  it up.
+- Depuis Android 11, `Android/data` n'est pas lisible depuis le stockage partagé. Ces données sont comptées dans
+  la taille de chaque application (mode ordinateur).
+- Android recalcule la taille des applications environ une fois par jour, téléphone en charge et inactif. Sur un
+  téléphone tout juste réinitialisé, elle peut manquer.
+- L'inventaire du stockage partagé et l'empreinte des doublons peuvent prendre quelques minutes sur un téléphone
+  plein. `--sans-doublons` accélère l'analyse.
 
-## Repository layout
+## Organisation du dépôt
 
-| Path | Role |
+| Chemin | Rôle |
 |---|---|
-| `stockage_android.py` | the storage analysis tool |
-| `tests/test_stockage_android.py` | tests (no phone needed): parsing of real `df` and `dumpsys` output, analysis, diagnosis, reports, an end-to-end run on fake files |
-| `CHEATSHEET.md` | one-page summary |
+| `stockage_android.py` | l'outil d'analyse du stockage |
+| `tests/test_stockage_android.py` | tests (aucun téléphone nécessaire) : lecture de sorties réelles de `df` et `dumpsys`, analyse, diagnostic, rapports, essai de bout en bout sur des fichiers factices |
+| `AIDE-MEMOIRE.md` | résumé en une page |
 
 ## Tests
 
